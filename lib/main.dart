@@ -1,9 +1,12 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'backend.dart';
 import 'theme.dart';
 
-void main() {
+void main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await Backend.init();
   runApp(const TamariniApp());
 }
 
@@ -80,8 +83,8 @@ class _PlansScreenState extends State<PlansScreen> {
   @override
   void initState() {
     super.initState();
-    SharedPreferences.getInstance().then((p) {
-      if (mounted) setState(() => done = p.getInt('sessions_done') ?? 3);
+    Backend.load('tamarini').then((d) {
+      if (mounted) setState(() => done = (d?['sessions'] as num?)?.toInt() ?? 3);
     });
   }
 
@@ -418,9 +421,9 @@ class _SessionScreenState extends State<SessionScreen> {
   }
 
   Future<void> _finish() async {
-    final p = await SharedPreferences.getInstance();
-    final v = (p.getInt('sessions_done') ?? 3) + 1;
-    await p.setInt('sessions_done', v);
+    final cur = await Backend.load('tamarini');
+    final v = ((cur?['sessions'] as num?)?.toInt() ?? 3) + 1;
+    await Backend.save('tamarini', {'sessions': v});
     if (!mounted) return;
     showDialog<void>(
       context: context,
